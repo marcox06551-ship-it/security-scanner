@@ -11,6 +11,9 @@ import HistoryPage from './pages/HistoryPage'
 import EducationPage from './pages/EducationPage'
 import ProfilePage from './pages/ProfilePage'
 
+/** Router basename mirrors Vite's `base` (e.g. /security-scanner on GitHub Pages, / in dev). */
+const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
+
 /** Route guard for pages that require a signed-in user. */
 function Authenticated({ children }: { children: React.ReactNode }) {
   return <ProtectedRoute>{children}</ProtectedRoute>
@@ -18,7 +21,7 @@ function Authenticated({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={routerBasename}>
       <AuthProvider>
         <Routes>
           <Route element={<Layout />}>

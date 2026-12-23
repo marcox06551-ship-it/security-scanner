@@ -6,7 +6,9 @@ import type {
   User,
 } from '../types/api'
 
-const API_BASE = '/api'
+// `/api` is proxied to the local backend in dev/Docker. When the frontend is hosted
+// elsewhere (e.g. GitHub Pages), point VITE_API_BASE_URL at the deployed backend.
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
 const ACCESS_TOKEN_KEY = 'securescan.access_token'
 const REFRESH_TOKEN_KEY = 'securescan.refresh_token'
 
