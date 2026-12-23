@@ -1,0 +1,44 @@
+# --- Secrets & environment ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# --- Databases ---
+*.db
+*.sqlite
+*.sqlite3
+
+# --- Node / frontend ---
+node_modules/
+frontend/dist/
+*.local
+
+# --- Builds & editors ---
+dist/
+build/
+*.log
+.coverage
+htmlcov/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# --- Application runtime artifacts ---
+backend/securescan.db*
+backend/.env
+backend/.pytest_cache/
+.frontend-src-backup.zip
+
+# --- Local tooling / agent runtime ---
+.freebuff/
