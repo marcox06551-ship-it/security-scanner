@@ -1,0 +1,57 @@
+name: Import source archive
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.phase1-sync/**'
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    if: github.event.head_commit.message == 'Add Phase 1 source archive (ready)'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify and apply archive
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, io, lzma, pathlib, sys, tarfile
+
+          base = pathlib.Path('.phase1-sync')
+          expected = {
+              'part1.b64': 'e5f9c50d8aff51e1a6e6b592f1f4ad1d3bcb7b4489f954d2ab0e86d0f672031e',
+              'part2.b64': '799aa15360ce9886d901386ac33c17b306d05021f68387f9a530f67689639cd7',
+              'part3.b64': '22912de94641316c719bb81cfdc6f2e54f7fade1947523e9dbbf5b8220c43a35',
+              'part4.b64': 'dd69d95424f5d37286de4be5cf4a006bca55576c3205f9c394d5ca31f7d1953e',
+              'part5.b64': 'f09d89820874285495b9421afd77f8000bf8e1afb480ee8c3d2940a57c529987',
+              'part6.b64': '46554952c3fba9cfa124c3ba0894b2659d860a5bc58c2fa0c2d4deeb0eaee74e',
+          }
+          chunks = []
+          for name, digest in expected.items():
+              raw = (base / name).read_text().replace('\n', '').replace('\r', '').strip()
+              got = hashlib.sha256(raw.encode()).hexdigest()
+              if got != digest:
+                  print('CHECKSUM MISMATCH', name, got)
+                  sys.exit(1)
+              chunks.append(raw)
+          data = lzma.decompress(base64.b64decode(''.join(chunks)))
+          with tarfile.open(fileobj=io.BytesIO(data)) as tf:
+              tf.extractall('.')
+          print('archive applied')
+          PY
+
+      - name: Commit and push
+        run: |
+          rm -rf .phase1-sync
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add Phase 1 security assessment platform"
+          git push origin HEAD:main
