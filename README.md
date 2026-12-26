@@ -1,6 +1,13 @@
 # SecureScan
 
-**AI-Powered Website Security Checker**
+**Web Application Security Assessment Platform**
+
+> **Phase 1 foundation is in place**: user auth (Argon2id), server-side logout,
+> target management with strict SSRF-aware URL validation, target scopes, audit
+> logs, Alembic migrations, Celery + Redis scaffolding, a new dark dashboard
+> (React + Vite + TypeScript + Tailwind, shadcn/ui-style components, Motion,
+> Lucide) and Vitest. See [`docs/PHASE1_AUDIT.md`](docs/PHASE1_AUDIT.md) and
+> [`docs/PHASE1_REPORT.md`](docs/PHASE1_REPORT.md).
 
 SecureScan is a defensive website security checker. Enter a URL you own or are authorized to test, and it runs a set of **safe, passive, non-intrusive checks** — HTTPS and TLS certificate health, security headers, cookie attributes, redirects and response timing — then returns a transparent 0–100 security score with prioritized, plain-language recommendations and an AI assistant that explains every concept.
 
@@ -103,11 +110,13 @@ Rating bands: **90–100 Excellent · 75–89 Good · 50–74 Needs Improvement 
 
 ## Tech Stack
 
-**Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, React Router, lucide-react
-**Backend:** Python 3.11+, FastAPI, Pydantic v2, SQLAlchemy 2, httpx, dnspython, cryptography/truststore, PyJWT
+**Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, shadcn/ui-style components (cva, tailwind-merge, Radix Slot), Motion, lucide-react, React Router, Vitest
+**Backend:** Python 3.11+, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, httpx, dnspython, cryptography/truststore, PyJWT, Argon2id (argon2-cffi)
 **Database:** PostgreSQL 16 (Docker) · SQLite (local development)
-**Auth:** JWT (access + refresh) with PBKDF2-HMAC-SHA256 password hashing
+**Background jobs:** Celery + Redis (worker scaffold in Phase 1)
+**Auth:** JWT (access + refresh), Argon2id password hashing, server-side logout revocation
 **Infra:** Docker + Docker Compose, nginx (SPA + API reverse proxy)
+**Tests:** Pytest (backend) + Vitest (frontend)
 
 ## Project Structure
 
@@ -207,11 +216,21 @@ cd frontend
 npm run dev
 ```
 
-Run the test suite:
+Run the test suites:
 
 ```bash
 cd backend
 .venv/bin/python -m pytest tests -v
+
+cd ../frontend
+npm test
+```
+
+Database migrations (Alembic; production runs this automatically in the container):
+
+```bash
+cd backend
+.venv/bin/python -m alembic upgrade head
 ```
 
 ## Docker Setup
@@ -224,6 +243,8 @@ docker compose up --build     # then open http://localhost:8080
 - `frontend` — nginx serving the built SPA, proxying `/api` → `backend:8000`
 - `backend` — uvicorn/FastAPI (non-root user, no-new-privileges)
 - `db` — PostgreSQL 16 with a health check and named volume
+- `redis` — Redis 7 for Celery and shared rate limiting
+- `worker` — Celery worker (Phase 1: healthcheck task scaffold)
 
 Stop with `Ctrl+C`, then `docker compose down` (add `-v` to wipe the database volume).
 
@@ -237,7 +258,14 @@ Interactive docs are generated automatically: **`/docs`** (Swagger UI) and **`/r
 | `POST` | `/api/auth/signup` | — | Register (`{email, password, full_name?}`) |
 | `POST` | `/api/auth/login` | — | Get JWT pair (`{email, password}`) |
 | `POST` | `/api/auth/refresh` | — | Exchange refresh token |
+| `POST` | `/api/auth/logout` | Bearer | Revoke access + refresh tokens |
 | `GET` | `/api/auth/me` | Bearer | Current profile |
+| `POST` | `/api/targets` | Bearer | Register a target (validation only, never scans) |
+| `GET` | `/api/targets?search=&offset=&limit=` | Bearer | List/search own targets |
+| `GET` | `/api/targets/{id}` | Bearer | View one own target |
+| `DELETE` | `/api/targets/{id}` | Bearer | Delete one own target |
+| `GET` | `/api/dashboard/stats` | Bearer | Real dashboard metrics |
+| `GET` | `/api/audit-logs` | Bearer | Own audit activity |
 | `POST` | `/api/scan` | Bearer | Run a scan: `{"url": "https://example.com"}` |
 | `POST` | `/api/scan/save` | Bearer | Run a scan and save to history |
 | `GET` | `/api/scans?search=&offset=&limit=` | Bearer | List/search history |

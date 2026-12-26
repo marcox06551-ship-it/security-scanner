@@ -3,12 +3,12 @@ import type { ReactNode } from 'react'
 import * as api from '../lib/api'
 import type { User } from '../types/api'
 
-interface AuthContextValue {
+export interface AuthContextValue {
   user: User | null
   loading: boolean
   login: (email: string, password: string) => Promise<void>
   signup: (email: string, password: string, fullName?: string) => Promise<void>
-  logout: () => void
+  logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -40,8 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(created)
   }, [])
 
-  const logout = useCallback(() => {
-    api.logout()
+  const logout = useCallback(async () => {
+    await api.logout()
     setUser(null)
   }, [])
 

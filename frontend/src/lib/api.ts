@@ -1,5 +1,6 @@
 import type {
   AssistantAnswer,
+  HealthInfo,
   ScanListResponse,
   ScanReport,
   ScanStats,
@@ -98,7 +99,27 @@ export async function login(email: string, password: string): Promise<AuthResult
   return { user }
 }
 
-export function logout(): void {
+/**
+ * Server-side logout: revokes the access + refresh tokens, then clears local
+ * tokens. Local tokens are cleared even if the network call fails.
+ */
+export async function logout(): Promise<void> {
+  const token = tokenStore.access()
+  const refresh = tokenStore.refresh()
+  if (token) {
+    try {
+      await fetch(`${API_BASE}/auth/logout`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ refresh_token: refresh }),
+      })
+    } catch {
+      /* Offline: still clear local session below. */
+    }
+  }
   tokenStore.clear()
 }
 
@@ -139,14 +160,10 @@ export async function askAssistant(question: string, scanId?: number | null): Pr
   })
 }
 
-export interface HealthInfo {
-  status: string
-  version: string
-  environment: string
-  database: string
-  time: string
-}
+export type { HealthInfo }
 
 export async function fetchHealth(): Promise<HealthInfo> {
-  return fetch(`${API_BASE}/health`).then((r) => r.json())
+  const response = await fetch(`${API_BASE}/health`)
+  if (!response.ok) throw new ApiError('Health check failed.', response.status)
+  return (await response.json()) as HealthInfo
 }

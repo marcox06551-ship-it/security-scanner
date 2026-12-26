@@ -12,10 +12,12 @@ from starlette.responses import JSONResponse
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
-from app.core.rate_limiter import SlidingWindowRateLimiter
+from app.core.rate_limiter import RedisSlidingWindowLimiter, SlidingWindowRateLimiter
 from app.core.security import epoch_seconds
 
 logger = get_logger(__name__)
+
+Limiter = SlidingWindowRateLimiter | RedisSlidingWindowLimiter
 
 
 def client_ip(request: Request) -> str:
@@ -38,7 +40,7 @@ def client_ip(request: Request) -> str:
 class PathRateLimitMiddleware(BaseHTTPMiddleware):
     """Sliding-window rate limiter applied per client and per route group."""
 
-    def __init__(self, app: Callable, rules: list[tuple[str, SlidingWindowRateLimiter]]) -> None:
+    def __init__(self, app: Callable, rules: list[tuple[str, Limiter]]) -> None:
         super().__init__(app)
         # Most specific prefixes first.
         self._rules = sorted(rules, key=lambda item: len(item[0]), reverse=True)
@@ -58,7 +60,11 @@ class PathRateLimitMiddleware(BaseHTTPMiddleware):
                 # BaseHTTPMiddleware bypasses FastAPI's exception handlers.
                 return JSONResponse(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    content={"detail": "Too many requests. Please slow down and try again shortly."},
+                    content={
+                        "detail": "Too many requests. Please slow down and try again shortly.",
+                        "code": "rate_limited",
+                        "request_id": getattr(request.state, "request_id", "-"),
+                    },
                     headers={"Retry-After": str(limiter.window_seconds)},
                 )
             break
@@ -77,16 +83,28 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return response
 
 
-def build_scan_limiter() -> SlidingWindowRateLimiter:
+def _build_limiter(max_hits: int, window_seconds: int) -> Limiter:
     settings = get_settings()
-    return SlidingWindowRateLimiter(settings.rate_limit_scan_requests, settings.rate_limit_scan_window_seconds)
+    if settings.rate_limit_backend == "redis":
+        return RedisSlidingWindowLimiter(max_hits, window_seconds, settings.redis_url)
+    return SlidingWindowRateLimiter(max_hits, window_seconds)
 
 
-def build_auth_limiter() -> SlidingWindowRateLimiter:
+def build_scan_limiter() -> Limiter:
     settings = get_settings()
-    return SlidingWindowRateLimiter(settings.rate_limit_auth_requests, settings.rate_limit_auth_window_seconds)
+    return _build_limiter(settings.rate_limit_scan_requests, settings.rate_limit_scan_window_seconds)
 
 
-def build_assistant_limiter() -> SlidingWindowRateLimiter:
+def build_auth_limiter() -> Limiter:
     settings = get_settings()
-    return SlidingWindowRateLimiter(settings.rate_limit_assistant_requests, settings.rate_limit_assistant_window_seconds)
+    return _build_limiter(settings.rate_limit_auth_requests, settings.rate_limit_auth_window_seconds)
+
+
+def build_assistant_limiter() -> Limiter:
+    settings = get_settings()
+    return _build_limiter(settings.rate_limit_assistant_requests, settings.rate_limit_assistant_window_seconds)
+
+
+def build_targets_limiter() -> Limiter:
+    settings = get_settings()
+    return _build_limiter(settings.rate_limit_targets_requests, settings.rate_limit_targets_window_seconds)

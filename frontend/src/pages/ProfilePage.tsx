@@ -52,7 +52,7 @@ function ProfileContent() {
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
               Account security
             </dt>
-            <dd className="mt-1 text-sm font-medium text-brand-300">JWT-protected · PBKDF2-hashed password</dd>
+            <dd className="mt-1 text-sm font-medium text-brand-300">JWT-protected · Argon2id-hashed password</dd>
           </div>
         </dl>
       </section>

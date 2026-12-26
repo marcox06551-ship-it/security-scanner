@@ -1,7 +1,8 @@
 """Logging configuration.
 
-Structured-enough console logging for local development, with an optional
-JSON formatter for production log pipelines.
+Console logging for local development, with an optional JSON formatter for
+production log pipelines. `extra` fields passed to log calls (request_id,
+method, path, status_code, duration_ms, ...) are included in JSON output.
 """
 
 import json
@@ -13,20 +14,37 @@ from app.core.config import get_settings
 
 _CONFIGURED = False
 
+_EXTRA_FIELDS = (
+    "request_id",
+    "method",
+    "path",
+    "status_code",
+    "duration_ms",
+    "client_ip",
+    "user_id",
+    "action",
+    "resource_type",
+    "resource_id",
+)
+
 
 class JsonFormatter(logging.Formatter):
     """Minimal JSON log formatter for structured log collection."""
 
     def format(self, record: logging.LogRecord) -> str:
-        payload = {
+        payload: dict[str, object] = {
             "ts": datetime.now(timezone.utc).isoformat(),
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),
         }
+        for field in _EXTRA_FIELDS:
+            value = getattr(record, field, None)
+            if value is not None:
+                payload[field] = value
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)
-        return json.dumps(payload, ensure_ascii=False)
+        return json.dumps(payload, ensure_ascii=False, default=str)
 
 
 def configure_logging() -> None:

@@ -19,8 +19,21 @@ from app.core.security import (
 class TestPasswordHashing:
     def test_hash_and_verify_roundtrip(self):
         stored = hash_password("correct horse battery staple")
-        assert stored.startswith("pbkdf2$")
+        assert stored.startswith("$argon2id$")
         assert verify_password("correct horse battery staple", stored)
+
+    def test_legacy_pbkdf2_hash_still_verifies_and_is_upgraded(self):
+        import hashlib
+
+        from app.core.security import needs_rehash
+
+        salt = "legacy-salt"
+        digest = hashlib.pbkdf2_hmac("sha256", b"legacypass1", salt.encode(), 1000).hex()
+        legacy = f"pbkdf2$1000${salt}${digest}"
+        assert verify_password("legacypass1", legacy)
+        assert not verify_password("wrongpass1", legacy)
+        assert needs_rehash(legacy) is True
+        assert needs_rehash(hash_password("legacypass1")) is False
 
     def test_wrong_password_fails(self):
         stored = hash_password("secret123")

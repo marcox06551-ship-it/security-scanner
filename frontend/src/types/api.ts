@@ -144,3 +144,75 @@ export interface AssistantAnswer {
   provider: string
   disclaimer: string
 }
+
+/* ------------------------------------------------------------------ */
+/* Phase 1: targets, audit logs, dashboard                             */
+/* ------------------------------------------------------------------ */
+
+export interface TargetScope {
+  id: number
+  scope_type: 'domain' | 'path' | string
+  value: string
+  created_at: string
+}
+
+export interface Target {
+  id: number
+  name: string
+  url: string
+  normalized_url: string
+  hostname: string
+  scheme: string
+  port: number | null
+  path: string
+  description: string | null
+  created_at: string
+  updated_at: string
+  scopes: TargetScope[]
+}
+
+export interface TargetListResponse {
+  items: Target[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface TargetCreatePayload {
+  url: string
+  name?: string | null
+  description?: string | null
+  scope_paths?: string[]
+}
+
+export interface AuditLogEntry {
+  id: number
+  action: string
+  resource_type: string | null
+  resource_id: string | null
+  ip_address: string | null
+  details: Record<string, unknown> | null
+  created_at: string
+}
+
+export interface AuditLogListResponse {
+  items: AuditLogEntry[]
+  total: number
+}
+
+export interface DashboardStats {
+  target_count: number
+  scan_count: number
+  finding_count: number
+  last_scan_at: string | null
+  recent_scans: ScanListItem[]
+  recent_activity: AuditLogEntry[]
+}
+
+export interface HealthInfo {
+  status: string
+  version: string
+  environment: string
+  database: string
+  time: string
+}

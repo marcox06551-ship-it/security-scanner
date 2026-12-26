@@ -1,4 +1,5 @@
 import type { FormEvent, ReactNode } from 'react'
+import { motion } from 'motion/react'
 import { Loader2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -13,23 +14,28 @@ interface AuthShellProps {
   footer: ReactNode
 }
 
-/** Centered card layout for the login/signup pages (exact existing visuals). */
+/** Centered premium card layout for the login/registration pages. */
 export function AuthShell({ icon: Icon, title, subtitle, children, footer }: AuthShellProps) {
   return (
     <div className="hero-grid grid min-h-[calc(100vh-4rem)] place-items-center px-4 py-12">
-      <div className="w-full max-w-md">
-        <div className="card animate-fade-up p-8">
+      <motion.div
+        className="w-full max-w-md"
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: 'easeOut' }}
+      >
+        <div className="card p-8">
           <div className="mb-6 text-center">
             <span className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-xl bg-brand-500/15 ring-1 ring-brand-500/40">
               <Icon className="h-6 w-6 text-brand-400" aria-hidden />
             </span>
             <h1 className="font-display text-xl font-bold text-white">{title}</h1>
-            <p className="mt-1 text-sm text-zinc-400">{subtitle}</p>
+            <p className="mt-1 text-sm text-[#A1A1AA]">{subtitle}</p>
           </div>
           {children}
           {footer}
         </div>
-      </div>
+      </motion.div>
     </div>
   )
 }
@@ -66,9 +72,9 @@ export function AuthField({
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-zinc-100">
-        {label} {labelHint && <span className="font-normal text-zinc-400">{labelHint}</span>}
+        {label} {labelHint && <span className="font-normal text-zinc-500">{labelHint}</span>}
       </label>
-      <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-black/30 px-3.5 focus-within:border-brand-500/50">
+      <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-black/30 px-3.5 focus-within:border-brand-500/60">
         <Icon className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden />
         <input
           id={id}
@@ -89,7 +95,10 @@ export function AuthField({
 export function AuthError({ error }: { error: SubmissionError }) {
   if (!error) return null
   return (
-    <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300" role="alert">
+    <p
+      className="rounded-lg border border-brand-500/30 bg-brand-500/10 px-3.5 py-2.5 text-sm text-brand-200"
+      role="alert"
+    >
       {error}
     </p>
   )
@@ -107,7 +116,7 @@ export function AuthSubmitButton({ pending, pendingLabel, label, icon: Icon }: A
     <button
       type="submit"
       disabled={pending}
-      className="font-display inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 py-3 text-sm font-semibold text-black transition-colors hover:bg-brand-400 disabled:opacity-60"
+      className="font-display inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 py-3 text-sm font-semibold text-surface-950 transition-colors hover:bg-brand-400 disabled:opacity-60"
     >
       {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Icon className="h-4 w-4" aria-hidden />}
       {pending ? pendingLabel : label}

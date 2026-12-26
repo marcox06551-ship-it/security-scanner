@@ -6,14 +6,25 @@ export function scoreColor(score: number): string {
 }
 
 export function scoreRingColor(score: number): string {
-  if (score >= 90) return '#fdba74'
-  if (score >= 75) return '#fb923c'
-  if (score >= 50) return '#f97316'
-  return '#ea580c'
+  if (score >= 90) return '#ff9a85'
+  if (score >= 75) return '#ff6147'
+  if (score >= 50) return '#ff3b1f'
+  return '#991b1b'
+}
+
+/**
+ * Parse an API timestamp. The backend stores naive UTC datetimes (serialized
+ * without a timezone suffix), so treat any timestamp without a zone as UTC
+ * instead of letting the browser read it as local time.
+ */
+function parseApiDate(iso: string): Date {
+  if (!iso) return new Date(Number.NaN)
+  const hasZone = /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(iso)
+  return new Date(hasZone ? iso : `${iso}Z`)
 }
 
 export function formatDateTime(iso: string): string {
-  const date = new Date(iso)
+  const date = parseApiDate(iso)
   if (Number.isNaN(date.getTime())) return iso
   return date.toLocaleString(undefined, {
     year: 'numeric',
@@ -25,7 +36,7 @@ export function formatDateTime(iso: string): string {
 }
 
 export function relativeDate(iso: string): string {
-  const date = new Date(iso)
+  const date = parseApiDate(iso)
   if (Number.isNaN(date.getTime())) return iso
   const diffMs = Date.now() - date.getTime()
   const minutes = Math.floor(diffMs / 60_000)

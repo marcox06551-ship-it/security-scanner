@@ -56,6 +56,12 @@ class RefreshRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class LogoutRequest(BaseModel):
+    refresh_token: str | None = Field(default=None, min_length=10)
+
+    model_config = ConfigDict(extra="forbid")
+
+
 # ---------------------------------------------------------------------------
 # Scans
 # ---------------------------------------------------------------------------
@@ -229,3 +235,64 @@ class HealthResponse(BaseModel):
 
 class ErrorResponse(BaseModel):
     detail: str
+    code: str | None = None
+    request_id: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# Phase 1: targets, audit logs, dashboard (imported last to avoid cycles)
+# ---------------------------------------------------------------------------
+
+from app.schemas.audit import AuditLogListResponse, AuditLogRead  # noqa: E402
+from app.schemas.target import (  # noqa: E402
+    TargetCreate,
+    TargetListResponse,
+    TargetRead,
+    TargetScopeRead,
+)
+
+
+class DashboardStats(BaseModel):
+    """Real, user-scoped dashboard metrics built from stored data only."""
+
+    target_count: int
+    scan_count: int
+    finding_count: int
+    last_scan_at: datetime | None = None
+    recent_scans: list[ScanListItem] = Field(default_factory=list)
+    recent_activity: list[AuditLogRead] = Field(default_factory=list)
+
+
+__all__ = [
+    "AssistantAnswer",
+    "AssistantQuestion",
+    "AuditLogListResponse",
+    "AuditLogRead",
+    "CookieCheck",
+    "CookieCheckSummary",
+    "DashboardStats",
+    "ErrorResponse",
+    "HTTPAnalysis",
+    "HTTPSResult",
+    "HeaderCheck",
+    "HeadersResult",
+    "HealthResponse",
+    "LogoutRequest",
+    "Recommendation",
+    "RedirectHop",
+    "RedirectResult",
+    "RefreshRequest",
+    "ScanListItem",
+    "ScanListResponse",
+    "ScanRequest",
+    "ScanResponse",
+    "TLSInfo",
+    "TargetCreate",
+    "TargetListResponse",
+    "TargetRead",
+    "TargetScopeRead",
+    "TokenPair",
+    "UserCreate",
+    "UserLogin",
+    "UserRead",
+]
